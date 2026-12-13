@@ -1,0 +1,23 @@
+{
+  "title": "Resolution of Coladangelo's Tilted Self-Testing Conjecture: A One-Qubit Refutation at Small Penalty and a Universal Proof for All Dimensions",
+  "description": "Complete resolution of Conjecture 1 and the delta=0 cross-term question of Coladangelo (Phys. Rev. A 98, 052115, 2018). Includes a single-qubit EPR refutation for all d >= 4 and 0 <= delta < (sqrt(10)-3)/4, a universal proof of the conjectured quantum bound and self-testing for all d >= 2 (even and odd) and delta > (2+sqrt(2))/4 via auxiliary-state embedding, pure Lean 4.36.0 machine-checked verification (zero sorry, zero external dependencies), and independent Python/SymPy verification.",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Gowda, Nathan Orlando",
+      "affiliation": "Universitas Padjadjaran",
+      "orcid": "0009-0008-6953-8905"
+    }
+  ],
+  "keywords": [
+    "self-testing",
+    "Bell inequalities",
+    "tilted CHSH",
+    "quantum information",
+    "quantum nonlocality",
+    "Lean 4"
+  ],
+  "license": "MIT",
+  "access_right": "open"
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this manuscript, formalization, or verification code, please cite it as below."
+title: "Resolution of Coladangelo's Tilted Self-Testing Conjecture: A One-Qubit Refutation at Small Penalty and a Universal Proof for All Dimensions"
+type: software
+authors:
+  - family-names: "Gowda"
+    given-names: "Nathan Orlando"
+    affiliation: "Universitas Padjadjaran"
+    orcid: "https://orcid.org/0009-0008-6953-8905"
+    email: "nathan25002@mail.unpad.ac.id"
+version: "1.0"
+date-released: "2026-12-14"
+license: "MIT"
+repository-code: "https://github.com/nathanorlandogowda/tilted-chsh-selftesting"
+keywords:
+  - "self-testing"
+  - "Bell inequalities"
+  - "tilted CHSH"
+  - "quantum nonlocality"
+  - "entanglement certification"
+  - "Lean 4"

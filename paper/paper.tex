@@ -1,0 +1,546 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 \rvert}
+\newcommand{\braket}[2]{\langle #1 \vert #2 \rangle}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Cq}{\mathcal{C}_q}
+
+\title{\textbf{Resolution of Coladangelo's Tilted Self-Testing Conjecture:\\
+A One-Qubit Refutation at Small Penalty and a Universal Proof for All Dimensions}}
+
+\author{Nathan Orlando Gowda\thanks{Digital Business Study Program, Faculty of Economics and Business, Universitas Padjadjaran, Indonesia. Email: \texttt{nathan25002@mail.unpad.ac.id}. ORCID: \texttt{0009-0008-6953-8905}.}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In \emph{Physical Review A} \textbf{98}, 052115 (2018), Coladangelo constructed a family of two-party Bell inequalities self-testing maximally entangled states of arbitrary local dimension $d \ge 2$ with only $3$ and $4$ measurement settings, and formulated \emph{Conjecture~1} proposing an analogous tilted Bell family $tB(c_0,\dots,c_{d-1})$ with cross-term penalty $\delta > 0$ to self-test arbitrary pure bipartite entangled states $\ket{\Psi} = \sum_{i=0}^{d-1} c_i \ket{ii}$, together with the open question of whether a positive penalty $\delta > 0$ is necessary.
+We resolve both problems completely with elementary, self-contained proofs.
+First, we identify an inherent cyclic sign obstruction in the literal unsigned convention $\alpha_m, \alpha'_m \in [0,2)$ of Coladangelo's Definition~3, which prevents any non-maximally-entangled target state $\ket{\Psi}$ from attaining the conjectured bound $1 + \1_{\{d>2\}}$, and show that even after introducing the canonical signed convention $\alpha_m, \alpha'_m \in (-2,2)$, \textbf{Conjecture~1 is false for every sufficiently small penalty $\delta$}: for every local dimension $d \ge 4$ (both even and odd) and every $0 \le \delta < (\sqrt{10}-3)/4 \approx 0.04057$, a single maximally entangled qubit EPR pair $\ket{\Phi^+} \in \mathbb{C}^2 \otimes \mathbb{C}^2$ with projective measurements strictly exceeds the conjectured quantum bound $2$ (in particular settling the $\delta = 0$ open question in the negative for the tilted family).
+Second, we \textbf{prove Conjecture~1 in full generality---for all dimensions $d \ge 2$, both even and odd, and all pure entangled target states $\ket{\Psi}$---whenever $\delta > (2+\sqrt{2})/4 \approx 0.85355$} (in particular for the canonical choice $\delta = 1$).
+Our proof introduces a short, conceptual \emph{auxiliary-state embedding} that reduces each $2\times 2$ block independently to the qubit tilted-CHSH inequality, eliminates one-sided cross-probabilities via no-signaling, and bounds the total cross-term weight uniformly over all $\alpha \in (-2,2)$ by $(2+\sqrt{2})/4 < 1$ through two elementary sum-of-squares identities.
+The same estimate directly yields an explicit cross-term robustness bound $[\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p \le \varepsilon / (\delta - (2+\sqrt{2})/4)$ for $\varepsilon$-near-maximal violations.
+All core algebraic identities, sum-of-squares bounds, and counterexample witnesses are additionally machine-checked in pure Lean~4 without external dependencies.
+\end{abstract}
+
+\section{Introduction}
+
+Self-testing, introduced by Mayers and Yao~\cite{MY04}, is the strongest form of device-independent quantum certification: maximal (or near-maximal) violation of a Bell inequality uniquely determines, up to local isometries, both the shared quantum state and the local measurement operators.
+Building on the tilted Clauser--Horne--Shimony--Holt (CHSH) inequalities of Ac\'in, Massar, and Pironio~\cite{AMP12} and their self-testing analysis by Yang and Navascu\'es~\cite{YN13} and Bamps and Pironio~\cite{BP15}, Coladangelo, Goh, and Scarani~\cite{CGS17} proved that \emph{every} pure bipartite entangled state $\ket{\Psi} = \sum_{i=0}^{d-1} c_i \ket{ii}$ ($c_i > 0$, $\sum_i c_i^2 = 1$) can be self-tested from a correlation $p \in \Cq^{3,4,d,d}$ using $3$ measurement settings for Alice, $4$ for Bob, and $d$ outcomes per setting.
+
+Subsequently, Coladangelo~\cite{Col18} turned the maximally entangled case ($c_i = 1/\sqrt{d}$) into an explicit family of Bell inequalities $B$ parametrized by $d \ge 2$ and a cross-term penalty constant $\delta > 0$, proving that for \emph{any} arbitrarily small $\delta > 0$, the maximal quantum value of $B$ is $2\sqrt{2}(1 + \1_{\{d>2\}})$ and uniquely self-tests the maximally entangled state $\ket{\Phi_d^+} = d^{-1/2}\sum_{i=0}^{d-1}\ket{ii}$.
+The key mechanism in~\cite[Lemma~2]{Col18} was an XOR-game relabeling trick: because standard CHSH is an XOR game, any strategy with non-zero cross-terms exceeding $2\sqrt{2}$ on either half can be folded into a binary-outcome CHSH strategy strictly violating Tsirelson's bound $2\sqrt{2}$, forcing all cross-terms to vanish for every $\delta > 0$.
+
+In Section~3 of~\cite{Col18}, Coladangelo proposed a natural tilted generalization $tB(c_0,\dots,c_{d-1})$ designed to self-test arbitrary pure entangled states $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ by replacing each $2\times 2$ CHSH block with a normalized tilted-CHSH functional $I_{\alpha_m}^{-1}[t\mathrm{CHSH}_m(\alpha_m)]_p$, and stated \emph{Conjecture~1}~\cite[p.~9]{Col18}: that for any $d$ even and any quantum correlation $p \in \Cq^{3,4,d,d}$, $[tB(c_0,\dots,c_{d-1})]_p \le 1 + \1_{\{d>2\}}$, with a unique achieving correlation self-testing $\ket{\Psi}$.
+Coladangelo remarked that ``the lack of symmetry in the tilted case seems to make the analysis surprisingly less straightforward, and the arguments we employed in the maximally entangled case do not directly carry over,'' and further asked~\cite[p.~9]{Col18} whether cross-term penalties $\delta > 0$ are necessary at all (i.e., whether $\delta = 0$ suffices).
+
+\subsection{Main Results}
+
+We settle both Conjecture~1 and the $\delta = 0$ question for the tilted family completely, uncovering an unexpected \emph{phase transition} in the penalty parameter $\delta$ that explains precisely why Coladangelo's XOR-folding argument could not carry over:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Sign obstruction and small-$\delta$ refutation (Theorem~\ref{thm:refutation}).}
+First, under Coladangelo's literal unsigned convention $\alpha_m, \alpha'_m \in [0,2)$ (Definition~3 of~\cite{Col18}), no non-maximally-entangled state $\ket{\Psi}$ can attain the bound $1 + \1_{\{d>2\}}$ for $d > 2$ (Proposition~\ref{prop:sign}).
+Second, even under the canonically repaired \emph{signed} convention $\alpha_m, \alpha'_m \in (-2,2)$ (where $\ket{\Psi}$ achieves $1 + \1_{\{d>2\}}$ identically), \textbf{Conjecture~1 fails for every dimension $d \ge 4$ (even or odd) whenever $0 \le \delta < \delta_{\mathrm{EPR}} := (\sqrt{10} - 3)/4 \approx 0.0405694$}.
+Remarkably, the counterexample uses only a \emph{single qubit maximally entangled EPR pair} $\ket{\Phi^+} \in \mathbb{C}^2 \otimes \mathbb{C}^2$ with rank-$1$ projective measurements supported on three outcomes $\{1,2,3\}$, achieving
+\[
+[tB^\pm(c;\delta)]_p = 1 + \frac{|\alpha_0|}{2 I_{\alpha_0}} + \frac{\sqrt{10}}{4} - \delta \longrightarrow 1 + \frac{1 + \sqrt{10}}{4} - \delta \approx 2.0405694 - \delta > 2.
+\]
+In particular, $\delta > 0$ is strictly necessary for the tilted Bell family: setting $\delta = 0$ violates the conjectured quantum bound $2$ (and destroys self-testing) in every dimension $d \ge 4$.
+Moreover, a relabeled version supported on $\{0, d-2, d-1\}$ violates $2$ for all even $d \ge 4$ even under the original unsigned convention.
+
+\item \textbf{Universal proof of Conjecture~1 for all $d \ge 2$ and $\delta > (2+\sqrt{2})/4$ (Theorem~\ref{thm:proof}).}
+For \emph{every} local dimension $d \ge 2$ (both even and odd), \emph{every} pure bipartite entangled state $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ ($c_i > 0$, $\sum_i c_i^2 = 1$), and \emph{every} penalty constant $\delta \ge \delta_{\mathrm{univ}} := (2+\sqrt{2})/4 \approx 0.8535534$ (in particular $\delta = 1$), every quantum correlation $p \in \Cq^{3,4,d,d}$ satisfies
+\begin{equation}\label{eq:main_gap}
+[tB^\pm(c;\delta)]_p \le 1 + \1_{\{d>2\}} - \left(\delta - \frac{2+\sqrt{2}}{4}\right)\!\left([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p\right) \le 1 + \1_{\{d>2\}}.
+\end{equation}
+Whenever $\delta > (2+\sqrt{2})/4$, equality holds if and only if $p$ is the unique ideal correlation of~\cite{CGS17}, which self-tests $\ket{\Psi}$.
+\end{enumerate}
+
+The proof of~\eqref{eq:main_gap} is completely elementary and conceptual: rather than attempting to fold distinct tilted blocks into a single binary game (which fails because $\alpha_m$ varies across blocks), we analyze each block $m$ \emph{individually} by tensoring the unknown state $\ket{\psi}$ with an auxiliary two-qubit state $\ket{\psi_{\mathrm{aux}}^{(m)}}$ that achieves $I_{\alpha_m}$ for $t\mathrm{CHSH}(\alpha_m)$.
+Whenever Alice or Bob obtains an outcome outside block $m$, they substitute the corresponding ideal auxiliary measurement.
+Applying the standard qubit bound $[t\mathrm{CHSH}(\alpha_m)]_{\tilde{p}^{(m)}} \le I_{\alpha_m}$ and eliminating one-sided cross-terms via no-signaling yields an exact linear upper bound on each block whose summed cross-term coefficients are uniformly bounded by $(2+\sqrt{2})/4 < 1$ across all $\alpha_m \in (-2,2)$, with strict margin even on the odd-$d$ singleton terms.
+As an immediate corollary (Corollary~\ref{cor:robust}),~\eqref{eq:main_gap} replaces Coladangelo's Lemma~4 with an explicit linear cross-term bound $[\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p \le \varepsilon / (\delta - \delta_{\mathrm{univ}})$ for any $\varepsilon$-near-maximal violation.
+
+\section{Preliminaries and the Signed Tilted Bell Family}
+
+We follow the notation of~\cite{Col18}. Consider a bipartite Bell scenario with question sets $\mathcal{X} = \{0,1,2\}$, $\mathcal{Y} = \{0,1,2,3\}$, and answer sets $\mathcal{A} = \mathcal{B} = \{0,1,\dots,d-1\}$ ($d \ge 2$). A quantum correlation $p \in \Cq^{3,4,d,d}$ is given by $p(a,b\mid x,y) = \bra{\psi} \Pi_{A_x}^a \otimes \Pi_{B_y}^b \ket{\psi}$ for a unit vector $\ket{\psi} \in \mathcal{H}_A \otimes \mathcal{H}_B$ and projective measurements $\{\Pi_{A_x}^a\}_{a=0}^{d-1}$, $\{\Pi_{B_y}^b\}_{b=0}^{d-1}$.
+
+\subsection{The Qubit Tilted-CHSH Inequality}
+
+For any parameter $\alpha \in (-2,2)$, the tilted-CHSH functional on binary observables $A_0, A_1, B_0, B_1$ with outcomes $\pm 1$ is
+\[
+[t\mathrm{CHSH}(\alpha)]_q := \alpha \langle A_0 \rangle + \langle A_0 B_0 \rangle + \langle A_0 B_1 \rangle + \langle A_1 B_0 \rangle - \langle A_1 B_1 \rangle.
+\]
+Its maximal quantum value is $I_\alpha := \sqrt{8 + 2\alpha^2}$~\cite{AMP12,BP15}. Notice that flipping the outcome labels $0 \leftrightarrow 1$ on Alice and Bob maps $\alpha \mapsto -\alpha$ while preserving $I_\alpha$. Explicitly, for any $\alpha \in (-2,2)$ define $\theta \in (0,\pi/2)$ and $\mu \in (0,\pi/4]$ by
+\begin{equation}\label{eq:ideal_angles}
+\sin(2\theta) = \sqrt{\frac{4-\alpha^2}{4+\alpha^2}}, \qquad
+\cos(2\theta) = \frac{2\alpha}{I_\alpha}, \qquad
+\tan\mu = \sin(2\theta),
+\end{equation}
+so that $\cos\mu = I_\alpha / 4$ and $\sin\mu = \sqrt{(4-\alpha^2)/8}$. Let $\ket{\psi_{\mathrm{aux}}(\alpha)} = \cos\theta\ket{00} + \sin\theta\ket{11}$, and let
+\begin{equation}\label{eq:ideal_ops}
+\bar{A}_0 = \sigma_Z, \qquad \bar{A}_1 = \sigma_X, \qquad
+\bar{B}_0 = \cos\mu\,\sigma_Z + \sin\mu\,\sigma_X, \qquad
+\bar{B}_1 = \cos\mu\,\sigma_Z - \sin\mu\,\sigma_X.
+\end{equation}
+
+\begin{lemma}[Exact expectations of the ideal tilted-CHSH strategy]\label{lem:ideal}
+For every $\alpha \in (-2,2)$, the strategy $(\ket{\psi_{\mathrm{aux}}(\alpha)}, \bar{A}_0, \bar{A}_1, \bar{B}_0, \bar{B}_1)$ satisfies
+\begin{align}
+e_{A_0} &:= \langle \bar{A}_0 \rangle = \frac{2\alpha}{I_\alpha}, &
+e_{A_1} &:= \langle \bar{A}_1 \rangle = 0, \label{eq:eA}\\
+e_{B_0} &:= \langle \bar{B}_0 \rangle = e_{B_1} := \langle \bar{B}_1 \rangle = \frac{\alpha}{2}, \label{eq:eB}\\
+e_{00} &:= \langle \bar{A}_0 \bar{B}_0 \rangle = e_{01} := \langle \bar{A}_0 \bar{B}_1 \rangle = \frac{I_\alpha}{4}, \label{eq:e00}\\
+e_{10} &:= \langle \bar{A}_1 \bar{B}_0 \rangle = -e_{11} := -\langle \bar{A}_1 \bar{B}_1 \rangle = \frac{4-\alpha^2}{2 I_\alpha} > 0, \label{eq:e10}
+\end{align}
+and attains $\alpha e_{A_0} + e_{00} + e_{01} + e_{10} - e_{11} = I_\alpha$.
+Moreover, any quantum strategy attaining $[t\mathrm{CHSH}(\alpha)]_q = I_\alpha$ produces the unique correlation of this strategy, in particular $\langle A_0 \rangle = 2\alpha / I_\alpha$~\cite{BP15}.
+\end{lemma}
+
+\begin{proof}
+Using $\langle \sigma_Z \otimes I \rangle = \langle I \otimes \sigma_Z \rangle = \cos(2\theta) = 2\alpha/I_\alpha$, $\langle \sigma_X \otimes I \rangle = \langle I \otimes \sigma_X \rangle = 0$, $\langle \sigma_Z \otimes \sigma_Z \rangle = 1$, $\langle \sigma_X \otimes \sigma_X \rangle = \sin(2\theta)$, and $\langle \sigma_Z \otimes \sigma_X \rangle = \langle \sigma_X \otimes \sigma_Z \rangle = 0$, we obtain~\eqref{eq:eA}--\eqref{eq:e10} directly: e.g., $e_{B_0} = \cos\mu \cos(2\theta) = (I_\alpha/4)(2\alpha/I_\alpha) = \alpha/2$ and $e_{10} = \sin\mu\sin(2\theta) = \sqrt{(4-\alpha^2)/8}\cdot\sqrt{(4-\alpha^2)/(4+\alpha^2)} = (4-\alpha^2)/(2I_\alpha)$. Summing gives
+\[
+\frac{2\alpha^2}{I_\alpha} + \frac{I_\alpha}{2} + \frac{4-\alpha^2}{I_\alpha} = \frac{4+\alpha^2}{I_\alpha} + \frac{I_\alpha}{2} = \frac{I_\alpha}{2} + \frac{I_\alpha}{2} = I_\alpha.
+\]
+Uniqueness and self-testing follow from~\cite{BP15} (for $\alpha < 0$, relabel outcomes $0 \leftrightarrow 1$ on both sides).
+\end{proof}
+
+\subsection{Block Decompositions, Sign Convention, and Cross-Terms}
+
+Let $d \ge 2$ and let $c = (c_0,\dots,c_{d-1}) \in (0,1)^d$ satisfy $\sum_{i=0}^{d-1} c_i^2 = 1$, defining the target state $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$. Set $k := \lfloor d/2 \rfloor$.
+We partition $\{0,\dots,d-1\}$ in two overlapping ways:
+\begin{itemize}[leftmargin=1.8em]
+\item For $(x,y) \in \{0,1\}^2$, define the blocks $B_m := \{2m, 2m+1\}$ for $m = 0,\dots,k-1$, together with the singleton $S := \{d-1\}$ if $d$ is odd.
+\item For $d > 2$ and $(x,y) \in \{0,2\} \times \{2,3\}$, define the shifted blocks $B'_m := \{2m+1, (2m+2) \bmod d\}$ for $m = 0,\dots,k-1$, together with the singleton $S' := \{0\}$ if $d$ is odd.
+\end{itemize}
+Let $f:\{0,2\}\to\{0,1\}$ and $g:\{2,3\}\to\{0,1\}$ be $f(0)=0, f(2)=1, g(2)=0, g(3)=1$. For each block $B_m = \{2m, 2m+1\}$ and $B'_m = \{2m+1, (2m+2)\bmod d\}$, Coladangelo~\cite[eqs.~(4), (20)--(21)]{Col18} defines
+\begin{align*}
+[\mathrm{CHSH}_m]_p &:= \sum_{x,y\in\{0,1\}} \sum_{a,b\in B_m} (-1)^{(a \oplus b) - xy}\, p(a,b\mid x,y),\\
+[t\mathrm{CHSH}_m(\alpha)]_p &:= \alpha\big(p(2m\mid 0) - p(2m+1\mid 0)\big) + [\mathrm{CHSH}_m]_p,\\
+[\mathrm{CHSH}'_m]_p &:= \sum_{\substack{x\in\{0,2\},\,y\in\{2,3\}}} \sum_{a,b\in B'_m} (-1)^{(a \oplus b) - f(x)g(y)}\, p(a,b\mid x,y),\\
+[t\mathrm{CHSH}'_m(\alpha)]_p &:= \alpha\big(p(2m+1\mid 0) - p((2m+2)\bmod d\mid 0)\big) + [\mathrm{CHSH}'_m]_p,
+\end{align*}
+where in $[\mathrm{CHSH}'_m]_p$ the two elements $2m+1$ and $(2m+2)\bmod d$ always have opposite parity (for both even and odd $d$), so $(-1)^{a\oplus b} = +1$ when $a = b$ and $-1$ when $a \ne b$.
+
+The cross-term sets $C$ and $C'$ consist of all events where Alice's and Bob's outcomes lie in \emph{different} cells of the respective partition:
+\begin{align*}
+C &:= \Bigl\{(a,b,x,y) \in \{0,\dots,d-1\}^2 \times \{0,1\}^2 :\\
+&\qquad\qquad (a,b) \notin \bigcup_{m=0}^{k-1} B_m^2 \cup \1_{\{d\text{ odd}\}}\{(d-1,d-1)\}\Bigr\},\\
+C' &:= \Bigl\{(a,b,x,y) \in \{0,\dots,d-1\}^2 \times (\{0,2\}\times\{2,3\}) :\\
+&\qquad\qquad (a,b) \notin \bigcup_{m=0}^{k-1} (B'_m)^2 \cup \1_{\{d\text{ odd}\}}\{(0,0)\}\Bigr\},
+\end{align*}
+with $[\mathrm{CROSS}]_p := \sum_C p(a,b\mid x,y)$ and $[\mathrm{CROSS}']_p := \sum_{C'} p(a,b\mid x,y)$.
+(Note that eqs.~(5)--(6) of~\cite{Col18} inadvertently omitted the diagonal singletons $(d-1,d-1)$ and $(0,0)$ in the odd-$d$ definition of $C, C'$, although Lemma~3 of~\cite{Col18} implicitly excludes them so that the ideal odd-$d$ correlation has zero cross-terms.)
+
+\begin{definition}[Signed tilted Bell operator $tB^\pm(c;\delta)$]\label{def:signed_tB}
+Given $c = (c_0,\dots,c_{d-1}) \in (0,1)^d$ with $\sum_i c_i^2 = 1$ and $\delta \ge 0$, for any pair $(u,v) \in (0,\infty)^2$ define the \emph{signed} tilt parameter $\alpha^\pm(u,v) \in (-2,2)$ by
+\begin{equation}\label{eq:signed_alpha}
+\alpha^\pm(u,v) := \frac{2(u^2 - v^2)}{\sqrt{(u^2 + v^2)^2 + 4 u^2 v^2}} \in (-2,2).
+\end{equation}
+Set $\alpha_m := \alpha^\pm(c_{2m}, c_{2m+1})$ and $\alpha'_m := \alpha^\pm(c_{2m+1}, c_{(2m+2)\bmod d})$ for $m = 0,\dots,k-1$. The signed tilted Bell operator is
+\begin{align}
+[tB^\pm(c;\delta)]_p &:= \sum_{m=0}^{k-1} \frac{1}{I_{\alpha_m}} [t\mathrm{CHSH}_m(\alpha_m)]_p
++ \1_{\{d>2\}} \sum_{m=0}^{k-1} \frac{1}{I_{\alpha'_m}} [t\mathrm{CHSH}'_m(\alpha'_m)]_p
+- \delta\bigl([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p\bigr) \nonumber\\
+&\quad + \1_{\{d\text{ odd}\}} \frac{1}{4}\!\left(\sum_{x,y\in\{0,1\}} p(d-1,d-1\mid x,y) + \sum_{x\in\{0,2\},\,y\in\{2,3\}} p(0,0\mid x,y)\right). \label{eq:tB_def}
+\end{align}
+\end{definition}
+
+Let us verify immediately that~\eqref{eq:signed_alpha} is the exact signed counterpart of Coladangelo's implicit formula $\sin(2\theta) = \sqrt{(4-\alpha^2)/(4+\alpha^2)}$: setting $\theta = \arctan(v/u) \in (0,\pi/2)$ gives $\sin(2\theta) = 2uv/(u^2+v^2)$ and
+\[
+\alpha^2 = 4\,\frac{1 - \sin^2(2\theta)}{1 + \sin^2(2\theta)} = \frac{4(u^2 - v^2)^2}{(u^2+v^2)^2 + 4u^2v^2}, \qquad
+I_\alpha^2 = 8 + 2\alpha^2 = \frac{16(u^2+v^2)^2}{(u^2+v^2)^2 + 4u^2v^2},
+\]
+whence $\frac{2\alpha^\pm(u,v)}{I_{\alpha^\pm(u,v)}} = \frac{u^2 - v^2}{u^2 + v^2} = \cos(2\theta)$ with the \emph{exact sign} of $u - v$.
+
+\begin{proposition}[Sign obstruction under unsigned $\alpha_m,\alpha'_m \in [0,2)$]\label{prop:sign}
+Let $d \ge 3$ and suppose $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ is not maximally entangled (i.e., the $c_i$ are not all equal).
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Under the signed convention~\eqref{eq:signed_alpha}, the ideal $d$-level strategy of~\cite{CGS17} on $\ket{\Psi}$ achieves $[tB^\pm(c;\delta)]_{p^*} = 1 + \1_{\{d>2\}}$ with $[\mathrm{CROSS}]_{p^*} = [\mathrm{CROSS}']_{p^*} = 0$ for every $\delta \ge 0$.
+\item Under Coladangelo's literal unsigned convention $\alpha_m, \alpha'_m \in [0,2)$~\cite[Def.~3]{Col18}, if $d$ is even then for at least one block the first coefficient is strictly smaller than the second, so the ideal strategy on $\ket{\Psi}$ strictly fails to attain $2$ (specifically $[tB(c;\delta)]_{p^*} < 2$). Even for odd $d \ge 3$, the unsigned convention fails unless $c_0 \ge c_1 \ge \dots \ge c_{d-1}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) In the ideal strategy of~\cite{CGS17}, $A_0$ measures in the computational basis $\{\ket{i}\}$, $A_1, B_0, B_1$ act block-diagonally on each $\mathrm{span}\{\ket{2m},\ket{2m+1}\}$ as the ideal observables~\eqref{eq:ideal_ops} for $\alpha_m$ (and as $\ket{d-1}\bra{d-1}$ on $\ket{d-1}$ if $d$ is odd), and $A_2, B_2, B_3$ act block-diagonally on each $\mathrm{span}\{\ket{2m+1},\ket{(2m+2)\bmod d}\}$ as~\eqref{eq:ideal_ops} for $\alpha'_m$ (and as $\ket{0}\bra{0}$ on $\ket{0}$ if $d$ is odd).
+By Lemma~\ref{lem:ideal}, each block $B_m$ contributes $(c_{2m}^2 + c_{2m+1}^2)\cdot I_{\alpha_m}/I_{\alpha_m} = c_{2m}^2 + c_{2m+1}^2$, the odd-$d$ singleton contributes $c_{d-1}^2$, and all cross-terms vanish; summing gives $S_1 = \sum_{i=0}^{d-1} c_i^2 = 1$, and identically $S_2 = 1$ for $d > 2$.
+
+(b) For even $d \ge 4$, the blocks $\{B_m\}$ and $\{B'_m\}$ form a directed cycle $0 \to 1 \to \dots \to d-1 \to 0$. If every block satisfied $c_i \ge c_{(i+1)\bmod d}$, then $c_0 \ge c_1 \ge \dots \ge c_{d-1} \ge c_0$, forcing all $c_i$ to be equal. Thus for any non-maximally-entangled state, at least one block $(i, j)$ has $c_i < c_j$, so $p^*(i\mid 0) - p^*(j\mid 0) = c_i^2 - c_j^2 < 0$. Choosing unsigned $\alpha = |\alpha^\pm(c_i, c_j)| > 0$ flips the sign of the marginal term from $+|\alpha|(c_j^2 - c_i^2) > 0$ to $-|\alpha|(c_j^2 - c_i^2) < 0$, strictly lowering that block's contribution below $c_i^2 + c_j^2$ (while all other blocks remain bounded above by $c_{i'}^2 + c_{j'}^2$ since $[\mathrm{CROSS}]_{p^*} = [\mathrm{CROSS}']_{p^*} = 0$). For odd $d$, the chain is $0 \to 1 \to \dots \to d-1$, failing whenever $c_i < c_{i+1}$ for any $i$.
+\end{proof}
+
+\section{One-Qubit Refutation of Conjecture~1 for Small $\delta$}
+
+Even after fixing the sign obstruction via Definition~\ref{def:signed_tB}, Conjecture~1 fails for every dimension $d \ge 4$ whenever the cross-term penalty $\delta$ is below $(\sqrt{10}-3)/4$.
+
+\begin{theorem}[One-qubit EPR refutation for small $\delta$]\label{thm:refutation}
+Let $d \ge 4$ be any integer (even or odd), and define
+\[
+\delta_{\mathrm{EPR}} := \frac{\sqrt{10} - 3}{4} \approx 0.040569415.
+\]
+For every $\delta \in [0, \delta_{\mathrm{EPR}})$, there exists a pure entangled state $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ ($c_i > 0$, $\sum_i c_i^2 = 1$) and a \textbf{single-qubit} quantum strategy using the maximally entangled EPR pair $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11}) \in \mathbb{C}^2 \otimes \mathbb{C}^2$ with projective measurements whose correlation $p \in \Cq^{3,4,d,d}$ satisfies
+\[
+[tB^\pm(c;\delta)]_p > 2 = 1 + \1_{\{d>2\}}.
+\]
+In particular, Conjecture~1 of~\cite{Col18} is false for all $0 \le \delta < \delta_{\mathrm{EPR}}$, and the $\delta = 0$ variant of the tilted Bell operator fails both the quantum bound $2$ and self-testing in every dimension $d \ge 4$.
+\end{theorem}
+
+\begin{proof}
+Fix any $d \ge 4$ (even or odd) and choose any $\alpha \in (0,2)$ such that
+\begin{equation}\label{eq:refute_cond}
+\frac{\alpha}{2\sqrt{8 + 2\alpha^2}} + \frac{\sqrt{10}}{4} > 1 + \delta.
+\end{equation}
+Since $\lim_{\alpha \to 2^-} \frac{\alpha}{2\sqrt{8+2\alpha^2}} = \frac{2}{2\cdot 4} = \frac{1}{4}$ and $\frac{1}{4} + \frac{\sqrt{10}}{4} = 1 + \delta_{\mathrm{EPR}}$, condition~\eqref{eq:refute_cond} holds for all $\alpha$ sufficiently close to $2$ whenever $\delta < \delta_{\mathrm{EPR}}$.
+(Concretely, $\alpha = 3/2$ satisfies~\eqref{eq:refute_cond} for $\delta = 1/400$, and $\alpha = 19/10$ satisfies~\eqref{eq:refute_cond} for $\delta = 1/30$.)
+
+Define target amplitudes $c_0,\dots,c_{d-1} > 0$ by setting $c_1 = c_2 = c_3 = \gamma$, $c_0 = r \gamma$ where $r \in (0,1)$ is uniquely chosen so that $\frac{2r}{1+r^2} = \sqrt{\frac{4-\alpha^2}{4+\alpha^2}}$, and choosing $c_4,\dots,c_{d-1} > 0$ arbitrarily (normalized so $\sum_{i=0}^{d-1} c_i^2 = 1$).
+Observe that for \emph{every} $d \ge 4$ (even or odd):
+\begin{itemize}[leftmargin=1.8em]
+\item Block $B_0 = \{0,1\}$ has $c_0 < c_1$ with $\alpha_0 = -\alpha < 0$ and $I_{\alpha_0} = \sqrt{8+2\alpha^2}$;
+\item Block $B_1 = \{2,3\}$ has $c_2 = c_3$, hence $\alpha_1 = 0$ and $I_{\alpha_1} = 2\sqrt{2}$;
+\item Shifted block $B'_0 = \{1,2\}$ has $c_1 = c_2$, hence $\alpha'_0 = 0$ and $I_{\alpha'_0} = 2\sqrt{2}$.
+\end{itemize}
+
+Now let Alice and Bob share the single-qubit maximally entangled state $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11})$, and define projective measurements supported exclusively on outcomes $\{1,2,3\}$ (all other outcome projectors $\Pi_{A_x}^a, \Pi_{B_y}^b$ are $0$):
+\begin{itemize}[leftmargin=1.8em]
+\item $A_0$: $\Pi_{A_0}^1 = \ket{0}\bra{0}$, $\Pi_{A_0}^2 = \ket{1}\bra{1}$ (computational basis $\sigma_Z$);
+\item $A_1$: $\Pi_{A_1}^2 = \ket{+}\bra{+}$, $\Pi_{A_1}^3 = \ket{-}\bra{-}$ (Hadamard basis $\sigma_X$);
+\item $A_2$: $\Pi_{A_2}^1 = \ket{+}\bra{+}$, $\Pi_{A_2}^2 = \ket{-}\bra{-}$ (Hadamard basis $\sigma_X$);
+\item $B_0, B_1$: projective measurements onto the $\pm 1$ eigenspaces of
+\[
+\hat{B}_0 := -\frac{1}{\sqrt{5}}\sigma_Z + \frac{2}{\sqrt{5}}\sigma_X, \qquad
+\hat{B}_1 := -\frac{1}{\sqrt{5}}\sigma_Z - \frac{2}{\sqrt{5}}\sigma_X,
+\]
+assigning outcome $2$ to the $+1$ eigenstate and outcome $3$ to the $-1$ eigenstate;
+\item $B_2, B_3$: projective measurements onto the $\pm 1$ eigenspaces of
+\[
+\hat{B}_2 := \frac{\sigma_Z + \sigma_X}{\sqrt{2}}, \qquad
+\hat{B}_3 := \frac{\sigma_Z - \sigma_X}{\sqrt{2}},
+\]
+assigning outcome $1$ to the $+1$ eigenstate and outcome $2$ to the $-1$ eigenstate.
+\end{itemize}
+Clearly each $\hat{B}_y$ is a valid Hermitian involution ($\hat{B}_y^2 = I_2$), so every measurement is a valid $d$-outcome projective measurement. We compute each term of~\eqref{eq:tB_def} using $\bra{\Phi^+} M \otimes N \ket{\Phi^+} = \frac{1}{2}\Tr(M N^T) = \frac{1}{2}\Tr(M N)$ for real symmetric $2\times 2$ matrices $M, N$:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Second half $S_2$ and $[\mathrm{CROSS}']_p$:} For $x \in \{0,2\}$ and $y \in \{2,3\}$, Alice and Bob output exclusively inside $B'_0 = \{1,2\}$, so $[\mathrm{CROSS}']_p = 0$ and all other blocks of $S_2$ (and the odd-$d$ singleton $\{0\}$) contribute $0$. On $B'_0 = \{1,2\}$, the effective $\pm 1$ observables are $\hat{A}'_0 = \Pi_{A_0}^1 - \Pi_{A_0}^2 = \sigma_Z$ and $\hat{A}'_2 = \Pi_{A_2}^1 - \Pi_{A_2}^2 = \sigma_X$. Since $\alpha'_0 = 0$,
+\[
+S_2 = \frac{1}{2\sqrt{2}}\,\frac{1}{2}\Tr\!\Bigl(\sigma_Z(\hat{B}_2 + \hat{B}_3) + \sigma_X(\hat{B}_2 - \hat{B}_3)\Bigr) = \frac{1}{2\sqrt{2}}\cdot 2\sqrt{2} = 1.
+\]
+
+\item \textbf{First half $S_1$ and $[\mathrm{CROSS}]_p$:} For $y \in \{0,1\}$, Bob always outputs in $B_1 = \{2,3\}$. For $x = 1$, Alice always outputs in $B_1 = \{2,3\}$, contributing $0$ to $[\mathrm{CROSS}]_p$. For $x = 0$, Alice outputs $1 \in B_0$ with probability $p(1\mid 0) = \frac{1}{2}$ and $2 \in B_1$ with probability $p(2\mid 0) = \frac{1}{2}$. Hence for each $y \in \{0,1\}$, the cross-event $(a \in B_0, b \in B_1)$ has total probability $p(1\mid 0) = \frac{1}{2}$, giving
+\[
+[\mathrm{CROSS}]_p = \frac{1}{2} + \frac{1}{2} = 1.
+\]
+All blocks $B_m$ with $m \ge 2$ (and the odd-$d$ singleton $\{d-1\}$) receive zero probability.
+On block $B_0 = \{0,1\}$, Bob never outputs in $B_0$, so $[\mathrm{CHSH}_0]_p = 0$, while Alice's marginal yields
+\[
+\frac{1}{I_{\alpha_0}}[t\mathrm{CHSH}_0(\alpha_0)]_p = \frac{\alpha_0\bigl(p(0\mid 0) - p(1\mid 0)\bigr)}{I_{\alpha_0}} = \frac{(-\alpha)(0 - \tfrac{1}{2})}{I_\alpha} = \frac{\alpha}{2\sqrt{8+2\alpha^2}}.
+\]
+On block $B_1 = \{2,3\}$, we have $\alpha_1 = 0$, $I_{\alpha_1} = 2\sqrt{2}$, and Alice's effective operators restricted to $B_1$ are $\Pi_{A_0}^2 - \Pi_{A_0}^3 = \ket{1}\bra{1} = \frac{I_2 - \sigma_Z}{2}$ and $\Pi_{A_1}^2 - \Pi_{A_1}^3 = \sigma_X$. Therefore
+\begin{align*}
+[\mathrm{CHSH}_1]_p &= \frac{1}{2}\Tr\!\left(\frac{I_2 - \sigma_Z}{2}(\hat{B}_0 + \hat{B}_1) + \sigma_X(\hat{B}_0 - \hat{B}_1)\right)\\
+&= \frac{1}{2}\Tr\!\left(\frac{I_2 - \sigma_Z}{2}\!\left(-\frac{2}{\sqrt{5}}\sigma_Z\right) + \sigma_X\!\left(\frac{4}{\sqrt{5}}\sigma_X\right)\right)
+= \frac{1}{\sqrt{5}} + \frac{4}{\sqrt{5}} = \sqrt{5},
+\end{align*}
+so block $B_1$ contributes $\frac{\sqrt{5}}{2\sqrt{2}} = \frac{\sqrt{10}}{4}$.
+\end{enumerate}
+
+Combining all terms yields
+\[
+[tB^\pm(c;\delta)]_p = S_1 + S_2 - \delta([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p) = 1 + \frac{\alpha}{2\sqrt{8+2\alpha^2}} + \frac{\sqrt{10}}{4} - \delta > 2. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Refutation under the original unsigned convention]\label{rem:unsigned_refute}
+For every even $d \ge 4$, choosing $c_0 = c_{d-2} = c_{d-1} \gg c_1 > 0$ gives $\alpha_0 = +\alpha > 0$, $\alpha_{d/2-1} = 0$, and $\alpha'_{d/2-1} = 0$. Relabeling the outcomes $\{1,2,3\} \mapsto \{0, d-1, d-2\}$ (with $A_0:\ket{0}\mapsto 0,\ \ket{1}\mapsto d-1$, $A_1:\ket{\pm}\mapsto d-2, d-1$, $A_2:\ket{\pm}\mapsto 0, d-1$, and $\hat{B}_{0,1} = +\frac{1}{\sqrt{5}}\sigma_Z \pm \frac{2}{\sqrt{5}}\sigma_X$ on $\{d-2, d-1\}$) yields the exact same violation $1 + \frac{\alpha}{2I_\alpha} + \frac{\sqrt{10}}{4} - \delta > 2$ under \emph{both} the signed and Coladangelo's literal unsigned conventions.
+\end{remark}
+
+\section{Universal Proof of Conjecture~1 for All $d \ge 2$ and $\delta > (2+\sqrt{2})/4$}
+
+We now prove that once $\delta$ exceeds the universal constant $\delta_{\mathrm{univ}} := (2+\sqrt{2})/4 \approx 0.8535534$, Conjecture~1 holds in full generality---for \emph{every} dimension $d \ge 2$ (both even and odd) and \emph{every} pure bipartite entangled state $\ket{\Psi}$.
+
+\subsection{Auxiliary-State Embedding and Exact Cross-Weight Bounds}
+
+Fix an arbitrary quantum correlation $p \in \Cq^{3,4,d,d}$ realized by a strategy $(\ket{\psi}, \{\Pi_{A_x}^a\}, \{\Pi_{B_y}^b\})$.
+Consider a single block $B_m = \{2m, 2m+1\}$ of $S_1$ with parameter $\alpha_m \in (-2,2)$. Define the block marginal and cross probabilities for $x, y \in \{0,1\}$:
+\begin{align*}
+p_A^{(m)}(x) &:= p(a \in B_m \mid x), &
+p_B^{(m)}(y) &:= p(b \in B_m \mid y),\\
+c_{io}^{(m)}(x,y) &:= p(a \in B_m,\, b \notin B_m \mid x,y), &
+c_{oi}^{(m)}(x,y) &:= p(a \notin B_m,\, b \in B_m \mid x,y),\\
+p_{oo}^{(m)}(x,y) &:= p(a \notin B_m,\, b \notin B_m \mid x,y).
+\end{align*}
+
+\begin{lemma}[No-signaling elimination identity]\label{lem:ns}
+For every block $m$ and every $y \in \{0,1\}$,
+\begin{align}
+p_{oo}^{(m)}(0,y) &= \bigl(1 - p_A^{(m)}(0)\bigr) - c_{oi}^{(m)}(0,y), \label{eq:poo0}\\
+p_{oo}^{(m)}(1,y) &= \bigl(1 - p_A^{(m)}(0)\bigr) - c_{oi}^{(m)}(0,y) - c_{io}^{(m)}(1,y) + c_{io}^{(m)}(0,y). \label{eq:poo1}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Equation~\eqref{eq:poo0} is immediate from $p(a \notin B_m \mid 0) = p_{oo}^{(m)}(0,y) + c_{oi}^{(m)}(0,y)$.
+Similarly $p_{oo}^{(m)}(1,y) = 1 - p_A^{(m)}(1) - c_{oi}^{(m)}(1,y)$. By no-signaling, letting $p_{ii}^{(m)}(x,y) := p(a \in B_m, b \in B_m \mid x,y)$, we have
+\[
+p_A^{(m)}(x) = p_{ii}^{(m)}(x,y) + c_{io}^{(m)}(x,y), \qquad
+p_B^{(m)}(y) = p_{ii}^{(m)}(0,y) + c_{oi}^{(m)}(0,y) = p_{ii}^{(m)}(1,y) + c_{oi}^{(m)}(1,y).
+\]
+Subtracting gives $p_A^{(m)}(1) - p_A^{(m)}(0) = c_{oi}^{(m)}(0,y) - c_{oi}^{(m)}(1,y) + c_{io}^{(m)}(1,y) - c_{io}^{(m)}(0,y)$. Substituting this into $1 - p_A^{(m)}(1) - c_{oi}^{(m)}(1,y)$ cancels $c_{oi}^{(m)}(1,y)$ identically and yields~\eqref{eq:poo1}.
+\end{proof}
+
+\begin{lemma}[Single-block auxiliary-state inequality]\label{lem:block}
+For every block $m$ with parameter $\alpha = \alpha_m \in (-2,2)$,
+\begin{align}
+\frac{1}{I_\alpha}[t\mathrm{CHSH}_m(\alpha)]_p
+&\le p_A^{(m)}(0)
++ K_{oi}(\alpha)\bigl(c_{oi}^{(m)}(0,0) + c_{oi}^{(m)}(0,1)\bigr) \nonumber\\
+&\quad + K_{io}(\alpha)\bigl(c_{io}^{(m)}(0,0) + c_{io}^{(m)}(0,1)\bigr)
++ K_{io}^{(1)}(\alpha)\bigl(c_{io}^{(m)}(1,0) + c_{io}^{(m)}(1,1)\bigr), \label{eq:block_bound}
+\end{align}
+where, using the exact expectations~\eqref{eq:eA}--\eqref{eq:e10} of Lemma~\ref{lem:ideal},
+\begin{align*}
+K_{oi}(\alpha) &:= \frac{e_{00} + |e_{A_0}| + e_{10}}{I_\alpha} = \frac{1}{4} + \frac{4 + 4|\alpha| - \alpha^2}{4(4+\alpha^2)},\\
+K_{io}(\alpha) &:= \frac{|e_{B_0}| - e_{10}}{I_\alpha} = \frac{|\alpha|}{2 I_\alpha} - \frac{4-\alpha^2}{2 I_\alpha^2},\\
+K_{io}^{(1)}(\alpha) &:= \frac{|e_{B_0}| + e_{10}}{I_\alpha} = \frac{|\alpha|}{2 I_\alpha} + \frac{4-\alpha^2}{2 I_\alpha^2}.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Let $(\ket{\psi_{\mathrm{aux}}(\alpha)}, \{\bar{\Pi}_{A_x}^r\}_{r\in\{0,1\}}, \{\bar{\Pi}_{B_y}^s\}_{s\in\{0,1\}})$ be the ideal two-qubit tilted-CHSH strategy of Lemma~\ref{lem:ideal} for $\alpha = \alpha_m$.
+Define a composite binary-outcome quantum strategy on the tensored state $\ket{\tilde{\psi}} := \ket{\psi} \otimes \ket{\psi_{\mathrm{aux}}(\alpha)}$ with projective measurements ($x, y \in \{0,1\}$):
+\begin{align*}
+\tilde{\Pi}_{A_x}^0 &:= \Pi_{A_x}^{2m} \otimes I_2 + \Pi_{A_x}^{\mathrm{out}} \otimes \bar{\Pi}_{A_x}^0, &
+\tilde{\Pi}_{A_x}^1 &:= \Pi_{A_x}^{2m+1} \otimes I_2 + \Pi_{A_x}^{\mathrm{out}} \otimes \bar{\Pi}_{A_x}^1,\\
+\tilde{\Pi}_{B_y}^0 &:= \Pi_{B_y}^{2m} \otimes I_2 + \Pi_{B_y}^{\mathrm{out}} \otimes \bar{\Pi}_{B_y}^0, &
+\tilde{\Pi}_{B_y}^1 &:= \Pi_{B_y}^{2m+1} \otimes I_2 + \Pi_{B_y}^{\mathrm{out}} \otimes \bar{\Pi}_{B_y}^1,
+\end{align*}
+where $\Pi_{A_x}^{\mathrm{out}} := I - \Pi_{A_x}^{2m} - \Pi_{A_x}^{2m+1}$ and $\Pi_{B_y}^{\mathrm{out}} := I - \Pi_{B_y}^{2m} - \Pi_{B_y}^{2m+1}$.
+Clearly $\tilde{\Pi}_{A_x}^0 + \tilde{\Pi}_{A_x}^1 = I$ and $\tilde{\Pi}_{B_y}^0 + \tilde{\Pi}_{B_y}^1 = I$, so the induced correlation $\tilde{p}^{(m)} \in \Cq^{2,2,2,2}$ satisfies $[t\mathrm{CHSH}(\alpha)]_{\tilde{p}^{(m)}} \le I_\alpha$.
+
+Expanding $[t\mathrm{CHSH}(\alpha)]_{\tilde{p}^{(m)}}$ by whether Alice's and Bob's outcomes on $\ket{\psi}$ lie in $B_m$ or outside $B_m$ yields
+\begin{align*}
+[t\mathrm{CHSH}(\alpha)]_{\tilde{p}^{(m)}}
+&= [t\mathrm{CHSH}_m(\alpha)]_p + \bigl(1 - p_A^{(m)}(0)\bigr)\,\alpha e_{A_0}\\
+&\quad + p_{oo}^{(m)}(0,0)\,e_{00} + p_{oo}^{(m)}(0,1)\,e_{01} + p_{oo}^{(m)}(1,0)\,e_{10} - p_{oo}^{(m)}(1,1)\,e_{11}\\
+&\quad + \sum_{x,y\in\{0,1\}} (-1)^{xy}\Bigl[\bigl(p(2m,\mathrm{out}\mid x,y) - p(2m+1,\mathrm{out}\mid x,y)\bigr) e_{B_y}\\
+&\qquad\qquad\qquad\qquad + \bigl(p(\mathrm{out},2m\mid x,y) - p(\mathrm{out},2m+1\mid x,y)\bigr) e_{A_x}\Bigr].
+\end{align*}
+Now apply the exact values from Lemma~\ref{lem:ideal}: $e_{A_1} = 0$ (so the $(\mathrm{out},\mathrm{in})$ terms at $x = 1$ vanish identically!), $e_{00} = e_{01}$, $e_{10} = -e_{11} > 0$, $|e_{B_0}| = |e_{B_1}|$, and $\alpha e_{A_0} + 2e_{00} + 2e_{10} = I_\alpha$.
+Using $\lvert p(2m,\mathrm{out}\mid x,y) - p(2m+1,\mathrm{out}\mid x,y)\rvert \le c_{io}^{(m)}(x,y)$, $\lvert p(\mathrm{out},2m\mid 0,y) - p(\mathrm{out},2m+1\mid 0,y)\rvert \le c_{oi}^{(m)}(0,y)$, and substituting Lemma~\ref{lem:ns} for $p_{oo}^{(m)}(0,y)$ and $p_{oo}^{(m)}(1,y)$, we obtain
+\begin{align*}
+I_\alpha \ge [t\mathrm{CHSH}(\alpha)]_{\tilde{p}^{(m)}}
+&\ge [t\mathrm{CHSH}_m(\alpha)]_p + \bigl(1 - p_A^{(m)}(0)\bigr) I_\alpha\\
+&\quad - (e_{00} + e_{10} + |e_{A_0}|)\bigl(c_{oi}^{(m)}(0,0) + c_{oi}^{(m)}(0,1)\bigr)\\
+&\quad - (|e_{B_0}| - e_{10})\bigl(c_{io}^{(m)}(0,0) + c_{io}^{(m)}(0,1)\bigr)\\
+&\quad - (|e_{B_0}| + e_{10})\bigl(c_{io}^{(m)}(1,0) + c_{io}^{(m)}(1,1)\bigr).
+\end{align*}
+Rearranging and dividing by $I_\alpha > 0$ gives~\eqref{eq:block_bound}.
+\end{proof}
+
+\begin{lemma}[Exact universal bounds on the cross-weight functions]\label{lem:weights}
+For all $\alpha \in (-2,2)$,
+\begin{equation}\label{eq:weight_bounds}
+K_{io}(\alpha) \le \frac{1}{4}, \qquad
+K_{oi}(\alpha) \le \frac{1+\sqrt{2}}{4}, \qquad
+K_{io}^{(1)}(\alpha) \le \frac{5}{16}.
+\end{equation}
+Consequently, for all $\alpha, \alpha' \in (-2,2)$,
+\begin{equation}\label{eq:combined_weight}
+K_{io}(\alpha) + K_{oi}(\alpha') \le \frac{2+\sqrt{2}}{4} \approx 0.8535534 < 1,
+\qquad K_{io}^{(1)}(\alpha) \le \frac{5}{16} < \frac{2+\sqrt{2}}{4}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $a := |\alpha| \in [0,2)$.
+\begin{enumerate}[leftmargin=1.8em]
+\item Since $4 - a^2 > 0$, we have $K_{io}(\alpha) < \frac{a}{2 I_a}$. Moreover $I_a^2 - 4a^2 = 8 + 2a^2 - 4a^2 = 2(4-a^2) > 0$, so $2a < I_a$, giving $K_{io}(\alpha) < \frac{1}{4}$.
+
+\item For $K_{oi}(\alpha) = \frac{1}{4} + \frac{4+4a-a^2}{4(4+a^2)}$, observe the exact sum-of-squares identity
+\[
+2(4+a^2)^2 - (4+4a-a^2)^2 = (a^2 + 4a - 4)^2 \ge 0.
+\]
+Hence $4+4a-a^2 \le \sqrt{2}(4+a^2)$ (with equality at $a = 2(\sqrt{2}-1)$), proving $K_{oi}(\alpha) \le \frac{1+\sqrt{2}}{4}$.
+
+\item For $K_{io}^{(1)}(\alpha) = \frac{a I_a + 4 - a^2}{2 I_a^2}$, we prove $a I_a + 4 - a^2 \le \frac{5}{8} I_a^2 = 5 + \frac{5}{4}a^2$, equivalently $4 a I_a \le 4 + 9a^2$. Both sides are non-negative, and squaring yields the exact sum-of-squares identity
+\[
+(4 + 9a^2)^2 - 16 a^2(8 + 2a^2) = 16 - 56 a^2 + 49 a^4 = (4 - 7a^2)^2 \ge 0,
+\]
+with equality at $a = 2/\sqrt{7}$. Thus $K_{io}^{(1)}(\alpha) \le \frac{5}{16}$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Odd-$d$ singleton bound]\label{lem:singleton}
+If $d$ is odd, let $S = \{d-1\}$ with $c_{io}^{(S)}(x,y) := p(d-1, b \ne d-1 \mid x,y)$ and $c_{oi}^{(S)}(x,y) := p(a \ne d-1, d-1 \mid x,y)$. Then
+\begin{equation}\label{eq:singleton_bound}
+\frac{1}{4}\sum_{x,y\in\{0,1\}} p(d-1, d-1 \mid x,y)
+\le p(d-1 \mid 0) - \frac{1}{2}\bigl(c_{io}^{(S)}(0,0) + c_{io}^{(S)}(0,1)\bigr) + \frac{1}{4}\bigl(c_{oi}^{(S)}(0,0) + c_{oi}^{(S)}(0,1)\bigr).
+\end{equation}
+The exact same bound holds for the shifted singleton $S' = \{0\}$ in $S_2$ over $(x,y) \in \{0,2\} \times \{2,3\}$.
+\end{lemma}
+
+\begin{proof}
+For each $y \in \{0,1\}$, we have $p(d-1, d-1 \mid 0, y) = p(d-1 \mid 0) - c_{io}^{(S)}(0,y)$, and by no-signaling,
+\[
+p(d-1, d-1 \mid 1, y) \le p_B(d-1 \mid y) = p(d-1, d-1 \mid 0, y) + c_{oi}^{(S)}(0,y) = p(d-1 \mid 0) - c_{io}^{(S)}(0,y) + c_{oi}^{(S)}(0,y).
+\]
+Summing these four inequalities over $y \in \{0,1\}$ and dividing by $4$ gives~\eqref{eq:singleton_bound}.
+\end{proof}
+
+\subsection{Proof of the Main Positive Theorem}
+
+\begin{theorem}[Universal proof of Conjecture~1 for all $d \ge 2$]\label{thm:proof}
+Let $d \ge 2$ be any integer (even or odd), let $c = (c_0,\dots,c_{d-1}) \in (0,1)^d$ satisfy $\sum_{i=0}^{d-1} c_i^2 = 1$, and set $\delta_{\mathrm{univ}} := \frac{2+\sqrt{2}}{4} \approx 0.8535534$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item For every $\delta \ge \delta_{\mathrm{univ}}$ and every quantum correlation $p \in \Cq^{3,4,d,d}$,
+\[
+[tB^\pm(c;\delta)]_p \le 1 + \1_{\{d>2\}} - (\delta - \delta_{\mathrm{univ}})\bigl([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p\bigr) \le 1 + \1_{\{d>2\}}.
+\]
+\item For every $\delta > \delta_{\mathrm{univ}}$, a correlation $p \in \Cq^{3,4,d,d}$ achieves $[tB^\pm(c;\delta)]_p = 1 + \1_{\{d>2\}}$ if and only if $p$ is the unique ideal correlation $p^*$ of~\cite{CGS17}; consequently, maximal violation of $tB^\pm(c;\delta)$ self-tests the state $\ket{\Psi} = \sum_{i=0}^{d-1} c_i \ket{ii}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $d = 2$, $1_{\{d>2\}} = 0$ and $[\mathrm{CROSS}]_p = 0$, so $[tB^\pm(c;\delta)]_p = I_{\alpha_0}^{-1}[t\mathrm{CHSH}(\alpha_0)]_p \le 1$, and uniqueness and self-testing are standard~\cite{BP15}. Assume now $d \ge 3$.
+
+\medskip
+\noindent\textbf{Part (a): Quantum bound and cross-term gap.}
+Let $\mathcal{P}_1 = \{B_0,\dots,B_{k-1}\}$ if $d$ is even, and $\mathcal{P}_1 = \{B_0,\dots,B_{k-1}, S\}$ (with $S=\{d-1\}$) if $d$ is odd.
+Summing~\eqref{eq:block_bound} over $m = 0,\dots,k-1$ (and adding~\eqref{eq:singleton_bound} when $d$ is odd), the leading marginals sum to $\sum_{C \in \mathcal{P}_1} p(a \in C \mid 0) = 1$.
+For every cross event $(a \in U, b \in V)$ with distinct cells $U \ne V$ in $\mathcal{P}_1$:
+\begin{itemize}[leftmargin=1.8em]
+\item At $(x=0, y \in \{0,1\})$, the probability $p(a \in U, b \in V \mid 0, y)$ appears exactly once in $c_{io}^{(U)}(0,y)$ and once in $c_{oi}^{(V)}(0,y)$. By Lemmas~\ref{lem:weights} and~\ref{lem:singleton}, its total coefficient is bounded by
+\[
+\max\Bigl\{ K_{io}(\alpha_m) + K_{oi}(\alpha_{m'}),\; -\tfrac{1}{2} + K_{oi}(\alpha_{m'}),\; K_{io}(\alpha_m) + \tfrac{1}{4} \Bigr\}
+\le \max\Bigl\{\frac{2+\sqrt{2}}{4},\; \frac{\sqrt{2}-1}{4},\; \frac{1}{2}\Bigr\} = \delta_{\mathrm{univ}}.
+\]
+\item At $(x=1, y \in \{0,1\})$, the probability $p(a \in U, b \in V \mid 1, y)$ appears at most once (in $c_{io}^{(U)}(1,y)$ when $U = B_m$), with coefficient at most $K_{io}^{(1)}(\alpha_m) \le \frac{5}{16} < \delta_{\mathrm{univ}}$.
+\end{itemize}
+Therefore, the first half $S_1$ satisfies $S_1 \le 1 + \delta_{\mathrm{univ}}[\mathrm{CROSS}]_p$.
+By the exact same argument on the shifted partition $\mathcal{P}_2$ for $(x,y) \in \{0,2\}\times\{2,3\}$ (with $x = 0$ again the common setting), the second half $S_2$ satisfies $S_2 \le 1 + \delta_{\mathrm{univ}}[\mathrm{CROSS}']_p$.
+Adding these two inequalities and subtracting $\delta([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p)$ yields
+\[
+[tB^\pm(c;\delta)]_p \le 2 - (\delta - \delta_{\mathrm{univ}})\bigl([\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p\bigr),
+\]
+proving part~(a).
+
+\medskip
+\noindent\textbf{Part (b): Uniqueness and self-testing.}
+Suppose $\delta > \delta_{\mathrm{univ}}$ and $p \in \Cq^{3,4,d,d}$ achieves $[tB^\pm(c;\delta)]_p = 2$.
+By part~(a), since $\delta - \delta_{\mathrm{univ}} > 0$ and $[\mathrm{CROSS}]_p, [\mathrm{CROSS}']_p \ge 0$, we must have
+\[
+[\mathrm{CROSS}]_p = [\mathrm{CROSS}']_p = 0.
+\]
+Hence Coladangelo's Lemma~3~\cite[p.~7]{Col18} (which depends only on vanishing cross-terms, not on the Bell operator) applies directly: there exist non-negative weights $w_m, w'_m \ge 0$ and binary quantum correlations $p_m, p'_m \in \Cq^{2,2,2,2}$ ($m=0,\dots,k-1$) such that
+\[
+p(a,b\mid x,y) = w_m\, p_m(a\bmod 2, b\bmod 2 \mid x,y) \quad\text{on } B_m^2 \times \{0,1\}^2,
+\]
+and analogously on $(B'_m)^2 \times (\{0,2\}\times\{2,3\})$, with $\sum_{m=0}^{k-1} w_m + \1_{\{d\text{ odd}\}} p(d-1,d-1\mid 0,0) = 1$ and $\sum_{m=0}^{k-1} w'_m + \1_{\{d\text{ odd}\}} p(0,0\mid 2,2) = 1$, and moreover $p(d-1,d-1\mid x,y) = p(d-1\mid 0)$ and $p(0,0\mid x',y') = p(0\mid 0)$ when $d$ is odd.
+
+Substituting this block decomposition into $S_1 = 1$ and $S_2 = 1$ gives
+\[
+\sum_{m=0}^{k-1} w_m \frac{[t\mathrm{CHSH}(\alpha_m)]_{p_m}}{I_{\alpha_m}} + \1_{\{d\text{ odd}\}} p(d-1\mid 0) = 1,
+\]
+and similarly for $S_2$. Since $[t\mathrm{CHSH}(\alpha_m)]_{p_m} \le I_{\alpha_m}$ for every $m$, equality holds if and only if for every $m$:
+\begin{itemize}[leftmargin=1.8em]
+\item either $w_m = 0$, or $[t\mathrm{CHSH}(\alpha_m)]_{p_m} = I_{\alpha_m}$; and
+\item either $w'_m = 0$, or $[t\mathrm{CHSH}(\alpha'_m)]_{p'_m} = I_{\alpha'_m}$.
+\end{itemize}
+By Lemma~\ref{lem:ideal}, whenever $w_m > 0$, $p_m$ is the unique ideal tilted-CHSH correlation for $\alpha_m$, so
+\[
+p_m(0\mid 0) - p_m(1\mid 0) = \frac{2\alpha_m}{I_{\alpha_m}} = \frac{c_{2m}^2 - c_{2m+1}^2}{c_{2m}^2 + c_{2m+1}^2},
+\]
+whence $p_m(0\mid 0) = \frac{c_{2m}^2}{c_{2m}^2 + c_{2m+1}^2}$ and $p_m(1\mid 0) = \frac{c_{2m+1}^2}{c_{2m}^2 + c_{2m+1}^2}$.
+Multiplying by $w_m$ (which also holds trivially when $w_m = 0$) gives
+\[
+c_{2m+1}^2\, p(2m\mid 0) = c_{2m}^2\, p(2m+1\mid 0) \qquad (m = 0,\dots,k-1).
+\]
+Identically from $S_2$, we obtain
+\[
+c_{(2m+2)\bmod d}^2\, p(2m+1\mid 0) = c_{2m+1}^2\, p((2m+2)\bmod d\mid 0) \qquad (m = 0,\dots,k-1).
+\]
+Together, these equations chain every adjacent pair $(i, i+1)$ for $i = 0,\dots,d-2$ (for both even and odd $d$). Since every $c_i > 0$, there exists a constant $\lambda \ge 0$ such that $p(i\mid 0) = \lambda c_i^2$ for all $i = 0,\dots,d-1$. Summing over $i$ gives $1 = \lambda \sum_i c_i^2 = \lambda$, so $p(i\mid 0) = c_i^2 > 0$ for every $i$.
+
+Consequently, $w_m = c_{2m}^2 + c_{2m+1}^2 > 0$ and $w'_m = c_{2m+1}^2 + c_{(2m+2)\bmod d}^2 > 0$ for every $m$, forcing every $p_m$ and $p'_m$ to be the unique ideal tilted-CHSH correlation on its block. This uniquely fixes $p(a,b\mid x,y)$ across all $(x,y) \in \{0,1\}^2 \cup (\{0,2\}\times\{2,3\})$ to the exact correlation of~\cite{CGS17}, which self-tests $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ by~\cite[Theorem~1]{CGS17}.
+\end{proof}
+
+\begin{corollary}[Explicit cross-term robustness]\label{cor:robust}
+For any $d \ge 3$, $\delta > \delta_{\mathrm{univ}}$, and $\varepsilon > 0$, every quantum correlation $p \in \Cq^{3,4,d,d}$ with $[tB^\pm(c;\delta)]_p \ge 2 - \varepsilon$ satisfies
+\[
+[\mathrm{CROSS}]_p + [\mathrm{CROSS}']_p \le \frac{\varepsilon}{\delta - \delta_{\mathrm{univ}}}.
+\]
+In particular, combined with Coladangelo's approximate block-decomposition Lemma~5~\cite{Col18}, the Bamps--Pironio robust tilted-CHSH self-testing bound~\cite{BP15}, and the robust [CGS17] self-testing bound~\cite{CS17}, the inequality $tB^\pm(c;\delta)$ robustly self-tests $\ket{\Psi} = \sum_{i=0}^{d-1} c_i\ket{ii}$ for every $\delta > (2+\sqrt{2})/4$.
+\end{corollary}
+
+\section{Discussion and Open Question on the Sharp Critical Penalty}
+
+Our results reveal a sharp structural contrast between the maximally entangled Bell operator $B$ of~\cite{Col18} and its tilted generalization $tB^\pm(c;\delta)$.
+In the maximally entangled case ($\alpha_m \equiv 0$), every block shares the same XOR functional, so $\delta > 0$ suffices for all arbitrarily small $\delta$ (Theorem~2 of~\cite{Col18}).
+In the tilted case, heterogeneity of the tilt parameters $\alpha_m$ across blocks breaks XOR foldability and creates a genuine phase transition in $\delta$:
+\[
+\delta_{\mathrm{EPR}} = \frac{\sqrt{10}-3}{4} \approx 0.04057 \;\le\; \delta_{\mathrm{crit}} \;\le\; \frac{2+\sqrt{2}}{4} = \delta_{\mathrm{univ}} \approx 0.85355,
+\]
+where $\delta_{\mathrm{crit}}$ denotes the infimum of all $\delta > 0$ such that $\sup_{p \in \Cq^{3,4,d,d}} [tB^\pm(c;\delta)]_p = 2$ for all $d \ge 4$ and all $c \in (0,1)^d$.
+Narrowing the gap between $\delta_{\mathrm{EPR}}$ and $\delta_{\mathrm{univ}}$ (and determining whether $\delta_{\mathrm{crit}}$ depends on $d$ or whether $\delta = 0$ suffices in the \emph{untilted} maximally entangled case $B$) remains an attractive open problem.
+
+\section*{Reproducibility and Formal Verification}
+
+All core algebraic identities, cleared-radical inequalities, sum-of-squares certificates, no-signaling eliminations, and rational refutation witnesses in Theorems~\ref{thm:refutation} and~\ref{thm:proof} have been machine-checked in pure Lean~4.36.0 (\texttt{C92Coladangelo.lean} and mutation controls \texttt{C92Mut.lean}) with zero external imports, zero \texttt{sorry}, and zero \texttt{native\_decide}. An independent Python/SymPy script (\texttt{verify\_c92.py}) additionally verifies all symbolic identities, the unified one-qubit EPR counterexample across $d \in \{4,5,6,7,8\}$, ideal attainment across $d \in \{2,3,4,5,6\}$, direct matrix-level auxiliary-state embeddings, and $200$ random quantum stress tests. All source files are archived alongside this manuscript.
+
+\begin{thebibliography}{9}
+
+\bibitem{AMP12}
+A.~Ac\'in, S.~Massar, and S.~Pironio,
+\emph{Randomness versus nonlocality and entanglement},
+Phys.\ Rev.\ Lett.\ \textbf{108}, 100402 (2012).
+
+\bibitem{BP15}
+C.~Bamps and S.~Pironio,
+\emph{Sum-of-squares decompositions for a family of Clauser--Horne--Shimony--Holt-like inequalities and their application to self-testing},
+Phys.\ Rev.\ A \textbf{91}, 052111 (2015).
+
+\bibitem{CGS17}
+A.~Coladangelo, K.~T.~Goh, and V.~Scarani,
+\emph{All pure bipartite entangled states can be self-tested},
+Nat.\ Commun.\ \textbf{8}, 15485 (2017).
+
+\bibitem{Col18}
+A.~Coladangelo,
+\emph{Generalization of the Clauser--Horne--Shimony--Holt inequality self-testing maximally entangled states of any local dimension},
+Phys.\ Rev.\ A \textbf{98}, 052115 (2018), \texttt{arXiv:1803.05904}.
+
+\bibitem{CS17}
+A.~Coladangelo and J.~Stark,
+\emph{Robust self-testing for linear constraint system games},
+\texttt{arXiv:1709.09267} (2017).
+
+\bibitem{MY04}
+D.~Mayers and A.~Yao,
+\emph{Self testing quantum apparatus},
+Quantum Inf.\ Comput.\ \textbf{4}, 273--286 (2004).
+
+\bibitem{YN13}
+T.~H.~Yang and M.~Navascu\'es,
+\emph{Robust self-testing of unknown quantum systems into any entangled two-qubit states},
+Phys.\ Rev.\ A \textbf{87}, 050102(R) (2013).
+
+\end{thebibliography}
+\end{document}
